@@ -54,8 +54,9 @@
   .up{color:var(--acc);} .down{color:var(--red);} .flat{color:var(--mut);}
   /* match cards */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:13px;}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px;transition:.15s;}
-  .card:hover{border-color:#3a4straight;transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.3);border-color:#3c4straight;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px;transition:.15s;cursor:pointer;}
+  .card:hover{border-color:#3c4straight;transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.3);}
+  .card.expanded{border-color:var(--acc2);box-shadow:0 12px 32px rgba(0,0,0,.38);transform:none;}
   .mtop{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-bottom:10px;}
   .vs{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px;}
   .side{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14.5px;min-width:0;}
@@ -132,6 +133,41 @@
   .cred .lab{color:var(--txt);font-size:12.5px;margin-top:5px;font-weight:600;}
   .cred .sub{font-size:11.5px;margin-top:2px;}
   .cred .cnote{color:var(--mut);font-size:12.5px;line-height:1.5;margin-top:13px;max-width:740px;}
+  /* -- JIN纯预测 scoreline -- */
+  .score-pred{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;
+    background:linear-gradient(135deg,#1a2030,#151c2b);border-left:3px solid var(--gold);
+    border-radius:8px;}
+  .score-label{color:var(--gold);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;}
+  .score-val{color:#fff;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .score-conf{color:var(--mut);font-size:11px;}
+  .score-note{font-size:10px;color:var(--gold);opacity:.7;margin-left:auto;font-style:italic;}
+  .score-dot{color:var(--mut);margin:0 2px;font-size:10px;}
+  .score-sub{color:var(--mut);font-size:12px;font-weight:500;}
+  .score-subp{color:var(--mut);font-size:10px;opacity:.6;margin-left:1px;}
+  /* match card expand toggle */
+  .card .toggle-icon{float:right;font-size:12px;color:var(--mut);transition:transform .2s;line-height:1;}
+  .card.expanded .toggle-icon{transform:rotate(180deg);}
+  .card-detail{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);}
+  .card.expanded .card-detail{display:block;}
+  .card-detail .detail-row{display:flex;align-items:center;gap:12px;padding:5px 0;font-size:13px;}
+  .card-detail .detail-label{color:var(--mut);font-size:11px;min-width:60px;}
+  .card-detail .detail-val{color:var(--txt);font-weight:500;}
+  .card-detail .news-placeholder{color:var(--mut);font-size:12px;padding:10px 12px;margin-top:8px;
+    background:var(--card2);border-radius:8px;border:1px dashed var(--line);text-align:center;}
+  .card-detail .news-box{margin-top:8px;}
+  .card-detail .news-head{font-size:12px;color:var(--mut);font-weight:500;margin-bottom:4px;letter-spacing:.3px;}
+  .card-detail .news-item{padding:5px 0;border-bottom:1px solid var(--line);}
+  .card-detail .news-item:last-child{border-bottom:none;}
+  .card-detail .news-link{color:var(--txt);font-size:12px;line-height:1.4;text-decoration:none;display:block;}
+  .card-detail .news-link:hover{color:var(--acc2);text-decoration:underline;}
+  .card-detail .news-meta{color:var(--mut);font-size:10.5px;margin-top:1px;}
+  .card-detail .score-grid{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 8px;}
+  .card-detail .score-item{display:flex;align-items:center;gap:4px;font-size:12px;}
+  .card-detail .score-item .s-sc{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums;}
+  .card-detail .score-item .s-p{color:var(--mut);font-size:11px;}
+  .card-detail .score-item.primary .s-sc{color:#FFD700;font-size:13px;}
+  .card-detail .sect-label{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin:8px 0 4px;}
+
   .ok{color:var(--acc);} .no{color:var(--red);}
   .round-head{font-size:15px;font-weight:700;color:var(--txt);margin:24px 0 10px;display:flex;
     align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:7px;}
@@ -149,23 +185,28 @@
   .clk:hover{text-decoration:underline;text-decoration-color:var(--acc2);text-underline-offset:2px;}
   /* ---------- elimination tree (出线树) ---------- */
   .treewrap{background:var(--card);border:1px solid var(--line);border-radius:16px;
-        padding:14px 6px 16px;margin:4px 0 6px;box-shadow:0 8px 28px rgba(0,0,0,.28);overflow-x:auto;}
-  .tree{--g:18px;display:flex;align-items:stretch;justify-content:center;
-        min-height:548px;min-width:max-content;padding:6px 6px;margin:0 auto;}
+        padding:14px 6px 16px;margin:4px 0 6px;box-shadow:0 8px 28px rgba(0,0,0,.28);overflow-x:hidden;}
+  .tree{--g:14px;display:flex;align-items:stretch;justify-content:center;
+        min-height:560px;padding:6px 4px;margin:0 auto;}
   .col{display:flex;flex-direction:column;justify-content:space-around;flex:0 0 auto;
-        width:106px;min-width:106px;position:relative;}
-  .col.r32{width:110px;min-width:110px;}
+        width:100px;min-width:100px;position:relative;}
+  .col.r32{width:104px;min-width:104px;}
+  .tie-score{display:flex;align-items:center;justify-content:center;gap:4px;font-size:9px;
+    padding:1px 3px 0;color:var(--mut);}
+  .tie-score .sc-act{color:var(--mut);}
+  .tie-score .sc-pred{color:#FFD700;font-weight:700;}
+  .tie-score .sc-note{color:var(--mut);opacity:.6;}
   .tie{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;position:relative;}
-  .chip{display:flex;align-items:center;gap:5px;font-size:12.5px;line-height:1.2;
-        padding:4px 7px;margin:1.5px 0;border-radius:8px;background:var(--card2);
+  .chip{display:flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.2;
+        padding:3px 6px;margin:1.5px 0;border-radius:7px;background:var(--card2);
         border:1px solid var(--line);white-space:nowrap;overflow:hidden;position:relative;}
   .chip .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
-  .chip.win .nm{padding-right:22px;}
-  .chip .flag{width:19px;height:13px;flex:0 0 auto;}
+  .chip.win .nm{padding-right:20px;}
+  .chip .flag{width:17px;height:12px;flex:0 0 auto;}
   .chip.win{background:rgba(55,214,122,.14);border-color:rgba(55,214,122,.5);font-weight:650;color:#dcffe9;}
   .chip.lose{opacity:.4;}
   .chip .wp{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;
-        padding:0 6px 0 9px;font-size:10px;color:var(--acc);font-variant-numeric:tabular-nums;
+        padding:0 4px 0 7px;font-size:9px;color:var(--acc);font-variant-numeric:tabular-nums;
         background:linear-gradient(90deg,transparent,rgba(55,214,122,.16) 36%);}
   /* connectors: left half lines flow right, right half flow left. space-around keeps
      each round's ties centered on the previous pair's midpoint, so elbows always meet. */
@@ -185,20 +226,20 @@
   .tree .r .col{margin-left:var(--g);}
   .half{display:flex;align-items:stretch;}
   .center{display:flex;flex-direction:column;justify-content:center;align-items:center;
-        flex:0 0 auto;min-width:152px;padding:0 6px;}
+        flex:0 0 auto;min-width:132px;padding:0 4px;}
   .champ{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:14px;text-align:center;}
-  .champ .crown{font-size:26px;line-height:1;}
-  .champ .cname{font-size:17px;font-weight:750;display:flex;align-items:center;gap:8px;}
-  .champ .cname .flag{width:30px;height:21px;}
+  .champ .crown{font-size:22px;line-height:1;}
+  .champ .cname{font-size:15px;font-weight:750;display:flex;align-items:center;gap:6px;}
+  .champ .cname .flag{width:26px;height:18px;}
   .champ .clbl{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:1px;}
   .finalbox{border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--bg2);width:100%;}
   .finalbox .ftag{text-align:center;color:var(--mut);font-size:10.5px;text-transform:uppercase;
         letter-spacing:.8px;margin-bottom:4px;}
   .rndhead{display:flex;align-items:stretch;}
-  .rndhead .rh{flex:0 0 auto;text-align:center;color:var(--mut);font-size:10.5px;
+  .rndhead .rh{flex:0 0 auto;text-align:center;color:var(--mut);font-size:10px;
         text-transform:uppercase;letter-spacing:.6px;padding-bottom:6px;}
   .treenote{color:var(--mut);font-size:12px;margin:2px 2px 10px;}
-  @media(max-width:640px){ .chip{font-size:11.5px;padding:3px 6px;} .col{min-width:104px;} }
+  @media(max-width:640px){ .chip{font-size:10.5px;padding:2px 4px;} .col{min-width:86px;} }
 </style>
 </head>
 <body>
@@ -414,7 +455,10 @@ function probTable(el, obj, limit){
       <td style="width:42%"><div class="pbar"><i style="width:${(p/max*100).toFixed(0)}%"></i></div></td></tr>`).join("");
 }
 function cmpTable(el, rows){
-  if(!rows||!rows.length){ el.innerHTML='<tr><td class="err">—</td></tr>'; return; }
+  if(!rows||!rows.length){
+    el.innerHTML=`<tr><td class="err">${LANG==='zh'?'未抓到 Polymarket 数据':'No Polymarket data'}</td></tr>`;
+    return;
+  }
   el.innerHTML="<tr><th>"+L().team+"</th><th>"+L().model+"</th><th>"+L().market+"</th><th>"+L().edge+"</th></tr>"+
     rows.slice(0,18).map(r=>{
       const cls=r.edge>0.02?"up":(r.edge<-0.02?"down":"flat"), s=r.edge>0?"+":"";
@@ -555,14 +599,15 @@ function bootTable(el, gb){
 function matchCard(m){
   if(m.error) return "";
   const h=m.p_home*100,d=m.p_draw*100,a=m.p_away*100;
-  const top=(m.top_scorelines||[]).slice(0,1).map(s=>`${s.score} (${(s.p*100).toFixed(0)}%)`).join("");
   const scl=[...(m.scorers_home||[]).map(s=>({...s,team:m.home})),...(m.scorers_away||[]).map(s=>({...s,team:m.away}))].sort((x,y)=>y.exp_goals-x.exp_goals);
   const sc=scl[0];
+  const sls=m.top_scorelines||[];
+  const slExtra=sls.slice(1,3).map(s=>`<span class="score-sub">${s.score}</span><span class="score-subp">${(s.p*100).toFixed(0)}%</span>`).join('<span class="score-dot">·</span>');
   const lab=v=>v>=11?v.toFixed(0):"";
   const bm=((DATA.live_accuracy||{}).by_match||{})[`${m.date}|${m.home}|${m.away}`];
   const resultBadge = bm?`<span style="font-weight:700;color:${bm.correct?'var(--acc)':'var(--red)'}">${bm.score} ${bm.correct?'✓':'✗'}</span>`:"";
-  return `<div class="card"${bm?' style="border-color:'+(bm.correct?'#1f5d36':'#5d1f24')+'"':''}>
-    <div class="mtop"><span>${m.date||""}</span><span>${resultBadge||m.city||""}</span></div>
+  return `<div class="card" onclick="toggleCard(this)"${bm?' style="border-color:'+(bm.correct?'#1f5d36':'#5d1f24')+'"':''}>
+    <div class="mtop"><span>${m.date||""}</span><span>${resultBadge||m.city||""}<span class="toggle-icon">&blacktriangledown;</span></span></div>
     <div class="vs">
       <span class="side clk" data-team="${esc(m.home)}">${flag(m.home)}<span>${tName(m.home)}</span></span>
       <span class="vsx">VS</span>
@@ -576,11 +621,18 @@ function matchCard(m){
     <div class="meta">
       <span class="chip">${L().over} <b>${pct(m.p_over_2_5)}</b></span>
       <span class="chip">${L().btts} <b>${pct(m.p_btts)}</b></span>
-      ${top?`<span class="chip"><b>${top}</b></span>`:""}
       ${sc?`<span class="chip clk" data-player="${esc(sc.name)}" data-pteam="${esc(sc.team)}">${L().scorer} <b>${sc.name}</b> ${pct(sc.p_score)}</span>`:""}
       ${(m.context||[]).map(c=>`<span class="chip" style="border-color:var(--gold);color:var(--gold)">⛰ ${ctxNote(c)}</span>`).join("")}
       ${m.market_1x2?`<span class="chip" style="border-color:var(--acc);color:var(--acc)">${LANG==='zh'?'市场':'mkt'} ${(m.market_1x2[0]*100).toFixed(0)}/${(m.market_1x2[1]*100).toFixed(0)}/${(m.market_1x2[2]*100).toFixed(0)}</span>`:""}
-    </div></div>`;
+    </div>
+    ${(m.pred_score)?`<div class="score-pred"><span class="score-label">${LANG==='zh'?'预测比分':'Predicted'}</span><span class="score-val">${m.pred_score}</span><span class="score-conf">(${Math.round(m.pred_score_p*100)}%)</span>${slExtra?`<span class="score-dot">·</span>${slExtra}`:""}<span class="score-note">JIN纯预测</span></div>`:""}
+    <div class="card-detail">
+      ${sls.length?`<div class="sect-label">${LANG==='zh'?'全部比分概率':'All scorelines'}</div>
+      <div class="score-grid">${sls.map((s,i)=>`<div class="score-item${i===0?' primary':''}"><span class="s-sc">${s.score}</span><span class="s-p">${(s.p*100).toFixed(1)}%</span></div>`).join("")}</div>`:""}
+      <div class="detail-row"><span class="detail-label">${LANG==='zh'?'期望进球':'xG'}</span><span class="detail-val">${(m.lambda_home||0).toFixed(2)} - ${(m.lambda_away||0).toFixed(2)}</span></div>
+  ${getMatchNewsHtml(m.home,m.away)}
+    </div>
+    </div>`;
 }
 function highlights(d){
   const sim=d.simulation||{}, tp=sim.title_probability||{}, mk=(d.market_title||{}).implied_title_prob||{};
@@ -588,14 +640,19 @@ function highlights(d){
   const el=document.getElementById("highlights");
   const card=(lbl,team,sub)=>`<div class="hlcard"><div class="lbl">${lbl}</div>
     <div class="val">${flag(team)}${tName(team)}</div><div class="sub">${sub}</div></div>`;
+  const nodata=(lbl)=>`<div class="hlcard" style="opacity:.5"><div class="lbl">${lbl}</div>
+    <div class="val" style="color:var(--mut)">—</div><div class="sub" style="color:var(--mut)">${LANG==='zh'?'未抓到数据':'no data'}</div></div>`;
   const mf=Object.entries(tp)[0], kf=Object.entries(mk)[0];
   const val=[...cmp].sort((a,b)=>b.edge-a.edge)[0];
   const gb=(sim.golden_boot||{}).top_scorer_probability||{};
   const gbTop=Object.entries(gb)[0];
+  const hasMkt = d.market_title && Object.keys(d.market_title).length > 0;
   let html="";
   if(mf) html+=card(L().hlModelFav, mf[0], pct(mf[1]));
   if(kf) html+=card(L().hlMktFav, kf[0], pct(kf[1]));
+  else if(!hasMkt) html+=nodata(L().hlMktFav);
   if(val) html+=card(L().hlValue, val.team, `${L().model} ${pct(val.model)} · ${L().market} ${pct(val.market)} · <span class="up">+${(val.edge*100).toFixed(1)}%</span>`);
+  else if(!hasMkt) html+=nodata(L().hlValue);
   if(gbTop){ const [nm,tm]=splitPlayer(gbTop[0]);
     html+=`<div class="hlcard"><div class="lbl">${L().hlBoot}</div>
       <div class="val">${tm?flag(tm):""}${nm}</div><div class="sub">${L().topscorer} ${pct(gbTop[1])}</div></div>`; }
@@ -610,7 +667,11 @@ function brkChip(team, isWin, wp){
   return `<div class="chip${cls}" title="${esc(tName(team))}">${flag(team)}<span class="nm">${brkLabel(team)}</span>${pc}</div>`;
 }
 function brkTie(m){
-  return `<div class="tie">${brkChip(m.a, m.winner===m.a, m.p)}${brkChip(m.b, m.winner===m.b, m.p)}</div>`;
+  let scDiv = "";
+  if(m.pred_score){
+    scDiv = `<div class="tie-score"><span class="sc-act">${LANG==='zh'?'待开赛':'TBD'}</span><span class="sc-pred">${m.pred_score}</span><span class="sc-note">Jin预测</span></div>`;
+  }
+  return `<div class="tie">${brkChip(m.a, m.winner===m.a, m.p)}${brkChip(m.b, m.winner===m.b, m.p)}${scDiv}</div>`;
 }
 function brkCol(matches, cls){
   return `<div class="col ${cls}">${matches.map(brkTie).join("")}</div>`;
@@ -635,7 +696,9 @@ function bracketTree(bk){
        <div class="clbl">${t.treeChamp}</div></div>
      <div class="finalbox"><div class="ftag">${t.treeFinal}</div>
        ${brkChip(fin.a, fin.winner===fin.a, fin.p)}
-       ${brkChip(fin.b, fin.winner===fin.b, fin.p)}</div></div>`;
+       ${brkChip(fin.b, fin.winner===fin.b, fin.p)}
+       ${fin.pred_score?`<div class="tie-score"><span class="sc-act">${LANG==='zh'?'待开赛':'TBD'}</span><span class="sc-pred">${fin.pred_score}</span><span class="sc-note">Jin预测</span></div>`:""}
+     </div></div>`;
   host.innerHTML=`<div class="half l">${leftCols}</div>${center}<div class="half r">${rightCols}</div>`;
 }
 function render(){
@@ -651,7 +714,8 @@ function render(){
   document.getElementById("t-r32").textContent=t.r32;
   document.getElementById("t-cmp").textContent=t.cmp;
   const nsrc=(DATA.market_title||{}).n_sources, srcs=(DATA.market_title||{}).sources;
-  document.getElementById("t-cmp-note").textContent="· "+t.cmpNote+(nsrc>1?` · ${LANG==='zh'?nsrc+' 家市场共识':nsrc+'-market consensus'} (${srcs})`:"");
+  document.getElementById("t-cmp-note").textContent="· "+t.cmpNote+(nsrc>1?` · ${LANG==='zh'?nsrc+' 家市场共识':nsrc+'-market consensus'} (${srcs})`
+    :(nsrc===0?` · ${LANG==='zh'?'未抓到数据':'no data'}`:""));
   document.getElementById("search").placeholder=t.search;
   document.getElementById("t-groups").textContent=t.groups;
   document.getElementById("t-groups-note").textContent="· "+t.groupsNote;
@@ -726,9 +790,15 @@ function rankOf(val,key,hi=true){
 function teamMatches(team){
   return (DATA.predictions||[]).filter(m=>!m.error&&(m.home===team||m.away===team)).map(m=>{
     const home=m.home===team;
+    const sls=m.top_scorelines||[];
+    const s0=sls[0], s1=sls[1], s2=sls[2];
     return {opp:home?m.away:m.home, date:m.date, home,
       win:home?m.p_home:m.p_away, draw:m.p_draw, lose:home?m.p_away:m.p_home,
-      lamTeam:home?m.lambda_home:m.lambda_away};
+      lamTeam:home?m.lambda_home:m.lambda_away,
+      predScore:s0?s0.score:"", predP:s0?s0.p:0,
+      predScore2:s1?s1.score:"", predP2:s1?s1.p:0,
+      predScore3:s2?s2.score:"", predP3:s2?s2.p:0,
+      fixtureId:m.fixture_id, homeTeam:m.home, awayTeam:m.away};
   });
 }
 function teamEval(tf){
@@ -745,9 +815,41 @@ function openTeam(team){
   const tf=DATA.team_factors[team]; if(!tf){return;} tf._name=team;
   const t=L(), N=Object.keys(DATA.team_factors).length;
   const pct1=x=>x==null?"—":(x*100).toFixed(1)+"%";
-  const ms=teamMatches(team).map(m=>`<div class="dmatch">${flag(m.opp)}<span>vs ${tName(m.opp)}</span>
+  const liveByMatch=((DATA.live_accuracy||{}).by_match||{});
+  const ms=teamMatches(team).map(m=>{
+    const bm=liveByMatch[`${m.date}|${m.homeTeam}|${m.awayTeam}`];
+    const actualScore = bm ? bm.score : "";
+    let scoreLine="";
+    if(m.predScore){
+      // subScores: 2nd and 3rd likely scorelines
+      let subScores="";
+      const scores=[{s:m.predScore2},{s:m.predScore3}];
+      scores.forEach(sc=>{
+        if(!sc.s) return;
+        if(actualScore && sc.s===actualScore){
+          sc.html=`<span style="color:#FFD700;font-weight:700;font-size:11px;margin-left:4px">${sc.s}</span>`;
+        } else if(actualScore){
+          sc.html=`<span style="color:var(--mut);font-size:11px;margin-left:4px;text-decoration:line-through;opacity:.5">${sc.s}</span>`;
+        } else {
+          sc.html=`<span style="color:var(--mut);font-size:11px;margin-left:4px">${sc.s}</span>`;
+        }
+      });
+      subScores=scores.filter(sc=>sc.html).map(sc=>`<span style="margin-left:2px;color:var(--mut)">·</span>${sc.html}`).join("");
+
+      if(actualScore){
+        scoreLine=`<span style="color:var(--mut);margin-left:12px">${actualScore}</span>
+          <span style="color:#FFD700;font-weight:700;opacity:.6;text-decoration:line-through;margin-left:4px">${m.predScore}</span>
+          <span style="font-size:10px;color:var(--mut);margin-left:4px">Jin预测</span>${subScores}`;
+      } else {
+        scoreLine=`<span style="color:#FFD700;font-weight:700;margin-left:12px">${m.predScore}</span>
+          <span style="font-size:10px;color:var(--mut);margin-left:4px">Jin预测</span>${subScores}`;
+      }
+    }
+    return `<div class="dmatch">${flag(m.opp)}<span>vs ${tName(m.opp)}</span>
      <span style="color:var(--mut);font-size:12px">${m.date}${m.home?"":" (A)"}</span>
-     <span class="res"><b class="up">${t.win} ${(m.win*100).toFixed(0)}%</b> · ${t.win==='胜'?'平':'D'} ${(m.draw*100).toFixed(0)}% · ${t.lose} ${(m.lose*100).toFixed(0)}%</span></div>`).join("");
+     ${scoreLine}
+     <span class="res"><b class="up">${t.win} ${(m.win*100).toFixed(0)}%</b> · ${t.win==='胜'?'平':'D'} ${(m.draw*100).toFixed(0)}% · ${t.lose} ${(m.lose*100).toFixed(0)}%</span></div>`;
+  }).join("");
   document.getElementById("sheet").innerHTML=`
     <button class="x" onclick="closeModal()">×</button>
     <div class="dh">${flag(team).replace('class="flag"','class="flag" style="width:42px;height:28px"')}
@@ -812,8 +914,23 @@ function portraitImg(name){
   const src=f?`./portraits/${f}`:PLACEHOLDER;
   return `<img class="portrait" alt="" src="${src}" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">`;
 }
+function getMatchNewsHtml(home, away){
+  const all=(DATA.team_news||{});
+  const items=((all[home]||[]).slice(0,5)).concat((all[away]||[]).slice(0,5))
+    .sort((a,b)=>(b.published||"").localeCompare(a.published||"")).slice(0,10);
+  if(!items.length){
+    return `<div class="news-placeholder">${LANG==='zh'?'暂无可用的队内新闻':'No team news available'}</div>`;
+  }
+  const html=items.map(n=>`<div class="news-item"><a href="${esc(n.url)}" target="_blank" rel="noopener" class="news-link">${esc(n.snippet||n.title)}</a>
+    <div class="news-meta">${n.source?esc(n.source)+' · ':''}${n.title}</div></div>`).join("");
+  return `<div class="news-box"><div class="news-head">📰 ${LANG==='zh'?'新闻动态':'News'} (${items.length})</div>${html}</div>`;
+}
 function showModal(){document.getElementById("modal").className="modal on";document.body.style.overflow="hidden";}
 function closeModal(){document.getElementById("modal").className="modal";document.body.style.overflow="";}
+function toggleCard(card){
+  if(event.target.closest("[data-team]")||event.target.closest("[data-player]")) return;
+  card.classList.toggle("expanded");
+}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 document.addEventListener("click",e=>{if(!e.target.closest(".searchbox"))document.getElementById("results").className="results";});
 document.addEventListener("click",e=>{

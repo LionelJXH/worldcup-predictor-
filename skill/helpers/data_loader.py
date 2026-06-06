@@ -536,3 +536,54 @@ def fetch_all() -> dict[str, Any]:
     }
     cache_json("fetch_summary.json", summary)
     return summary
+
+
+def fetch_team_news(team_en: str, team_cn: str = "", max_items: int = 10) -> list[dict]:
+    """Fetch team news from Google News RSS.
+
+    Requires internet access to news.google.com (VPN/proxy if in China).
+    Returns list of {title, snippet, source, url, published}.
+    """
+    import re as _re
+    import time
+    from urllib.parse import quote
+
+    import feedparser
+
+    seen_urls: set[str] = set()
+    items: list[dict] = []
+
+    queries = [
+        (f"{team_en} World Cup 2026", "en", "US"),
+        (f"{team_en} World Cup 2026 injury squad", "en", "US"),
+    ]
+    if team_cn:
+        queries.append((f"{team_cn} 世界杯 2026", "zh-CN", "CN"))
+
+    for q, hl, gl in queries:
+        url = f"https://news.google.com/rss/search?q={quote(q)}&hl={hl}&gl={gl}"
+        try:
+            feed = feedparser.parse(url)
+        except Exception:
+            continue
+        for entry in feed.entries[:max_items]:
+            link = entry.get("link", "")
+            if not link or link in seen_urls:
+                continue
+            seen_urls.add(link)
+            title = entry.get("title", "").strip()
+            snippet = entry.get("summary", "")
+            if snippet:
+                snippet = _re.sub(r"<[^>]+>", "", snippet).strip()
+            source = ""
+            if hasattr(entry, "source") and entry.source:
+                source = getattr(entry.source, "title", "") or ""
+            items.append({
+                "title": title,
+                "snippet": snippet,
+                "source": source,
+                "url": link,
+                "published": entry.get("published", ""),
+            })
+        time.sleep(0.3)
+    return items[:max_items]

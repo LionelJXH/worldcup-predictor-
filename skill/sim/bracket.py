@@ -90,8 +90,12 @@ def project(model, fixtures=None) -> dict:
         for a, b in cur_pairs:
             pa = _eff_win(model, a, b)
             win = a if pa >= 0.5 else b
+            mp = dc.match_probs(model, a, b, neutral=True)
+            sl = mp.get("top_scorelines", [])
+            pred_score = sl[0]["score"] if sl else ""
             matches.append({"a": a, "b": b, "winner": win,
-                            "p": round(pa if win == a else 1 - pa, 4)})
+                            "p": round(pa if win == a else 1 - pa, 4),
+                            "pred_score": pred_score})
             nxt.append(win)
         rounds.append({"round": rname, "matches": matches})
         cur_pairs = [(nxt[i], nxt[i + 1]) for i in range(0, len(nxt) - 1, 2)]

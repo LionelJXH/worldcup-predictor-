@@ -220,6 +220,11 @@ def _predict_one(model, row, squads=None, ctx=None, match_markets=None) -> dict:
     mp["date"] = str(row["date"].date())
     mp["city"] = row.get("city")
     mp["country"] = row.get("country")
+    # JIN pure prediction: most likely scoreline from the model
+    sl = mp.get("top_scorelines", [])
+    if sl:
+        mp["pred_score"] = sl[0]["score"]
+        mp["pred_score_p"] = sl[0]["p"]
     if ctx and ctx.get("notes"):
         mp["context"] = ctx["notes"]
     # market-anchored ensemble: blend live 1X2 market into the model when available
@@ -662,6 +667,35 @@ def _cmd_publish(args):
         data["movement"] = {"since": dates[max(0, len(dates) - 8)], "as_of": dates[-1],
                             "top_movers": movers[:20], "market_series": series}
     (paths.SITE / "data.json").write_text(json.dumps(data, ensure_ascii=False))
+
+    # ---- news: fetch today's match team news from Google News RSS ----
+    try:
+        today_str = _dt.date.today().isoformat()
+        # find teams playing today
+        news_teams: set[str] = set()
+        for p in data.get("predictions", []):
+            if isinstance(p, dict) and not p.get("error") and p.get("date") == today_str:
+                news_teams.add(p["home"])
+                news_teams.add(p["away"])
+        if news_teams:
+            news_file = paths.REPORTS / rep.name / "team_news.json"
+            old_news: dict[str, list[dict]] = {}
+            if news_file.exists():
+                old_news = json.loads(news_file.read_text())
+            new_news: dict[str, list[dict]] = {}
+            for team in sorted(news_teams):
+                items = data_loader.fetch_team_news(team, max_items=12)
+                existing_urls = {it["url"] for it in old_news.get(team, [])}
+                deduped = old_news.get(team, []) + \
+                    [it for it in items if it["url"] not in existing_urls]
+                deduped.sort(key=lambda x: x.get("published", ""), reverse=True)
+                new_news[team] = deduped[:20]
+            news_file.write_text(json.dumps(new_news, ensure_ascii=False))
+            data["team_news"] = new_news
+            print(f"[news] {len(news_teams)} teams, total {sum(len(v) for v in new_news.values())} articles")
+    except Exception as e:
+        print(f"[news skipped] {e}", file=sys.stderr)
+
     print(f"published -> {paths.SITE / 'data.json'} "
           f"({len(data['predictions'])} fixtures, sim={'yes' if sim_f.exists() else 'no'}, "
           f"market={'yes' if data.get('market_title') else 'no'})")
