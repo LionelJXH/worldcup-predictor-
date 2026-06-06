@@ -666,39 +666,70 @@ def _cmd_publish(args):
                   for t in [m["team"] for m in movers[:20]]}
         data["movement"] = {"since": dates[max(0, len(dates) - 8)], "as_of": dates[-1],
                             "top_movers": movers[:20], "market_series": series}
-    (paths.SITE / "data.json").write_text(json.dumps(data, ensure_ascii=False))
 
-    # ---- news: fetch today's match team news from Google News RSS ----
-    try:
-        today_str = _dt.date.today().isoformat()
-        # find teams playing today
-        news_teams: set[str] = set()
-        for p in data.get("predictions", []):
-            if isinstance(p, dict) and not p.get("error") and p.get("date") == today_str:
-                news_teams.add(p["home"])
-                news_teams.add(p["away"])
-        if news_teams:
-            news_file = paths.REPORTS / rep.name / "team_news.json"
-            old_news: dict[str, list[dict]] = {}
-            if news_file.exists():
-                old_news = json.loads(news_file.read_text())
-            new_news: dict[str, list[dict]] = {}
-            for team in sorted(news_teams):
-                items = data_loader.fetch_team_news(team, max_items=12)
-                existing_urls = {it["url"] for it in old_news.get(team, [])}
-                deduped = old_news.get(team, []) + \
-                    [it for it in items if it["url"] not in existing_urls]
-                deduped.sort(key=lambda x: x.get("published", ""), reverse=True)
-                new_news[team] = deduped[:20]
-            news_file.write_text(json.dumps(new_news, ensure_ascii=False))
-            data["team_news"] = new_news
-            print(f"[news] {len(news_teams)} teams, total {sum(len(v) for v in new_news.values())} articles")
-    except Exception as e:
-        print(f"[news skipped] {e}", file=sys.stderr)
+    # ---- news: fetch team news from Google News RSS (before writing data.json) ----
+    _inject_team_news(data)
+
+    (paths.SITE / "data.json").write_text(json.dumps(data, ensure_ascii=False))
 
     print(f"published -> {paths.SITE / 'data.json'} "
           f"({len(data['predictions'])} fixtures, sim={'yes' if sim_f.exists() else 'no'}, "
           f"market={'yes' if data.get('market_title') else 'no'})")
+
+
+def _inject_team_news(data: dict) -> None:
+    """Fetch team news via Google News RSS and inject into data dict.
+
+    First run -> fetch ALL teams. Subsequent runs -> only teams playing today.
+    Merges with existing news (dedup by URL), kept in reports/{date}/team_news.json.
+    """
+    try:
+        rep = paths.report_dir()
+        all_teams: set[str] = set()
+        for p in data.get("predictions", []):
+            if isinstance(p, dict) and not p.get("error"):
+                all_teams.add(p["home"])
+                all_teams.add(p["away"])
+        if not all_teams:
+            return
+
+        news_file = paths.REPORTS / rep.name / "team_news.json"
+        old_news: dict[str, list[dict]] = {}
+        if news_file.exists():
+            old_news = json.loads(news_file.read_text())
+
+        is_seeded = bool(old_news) and any(old_news.values())
+        if not is_seeded:
+            news_teams = all_teams
+            print(f"[news] initial bulk fetch for all {len(news_teams)} teams", flush=True)
+        else:
+            today_str = _dt.date.today().isoformat()
+            news_teams = {t for p in data.get("predictions", [])
+                         if isinstance(p, dict) and not p.get("error") and p.get("date") == today_str
+                         for t in (p["home"], p["away"])}
+
+        if news_teams:
+            new_news: dict[str, list[dict]] = {t: old_news.get(t, []) for t in news_teams}
+            for team in sorted(news_teams):
+                items = data_loader.fetch_team_news(team, max_items=12)
+                existing_urls = {it["url"] for it in new_news[team]}
+                new_news[team] = new_news[team] + \
+                    [it for it in items if it["url"] not in existing_urls]
+                new_news[team].sort(key=lambda x: x.get("published", ""), reverse=True)
+                new_news[team] = new_news[team][:20]
+            if is_seeded:
+                old_news.update(new_news)
+                new_news = old_news
+            news_file.write_text(json.dumps(new_news, ensure_ascii=False))
+            data["team_news"] = new_news
+            total = sum(len(v) for v in new_news.values())
+            print(f"[news] {len(news_teams)} teams updated ({total} total articles)", flush=True)
+        elif not is_seeded:
+            print("[news] no predictions found, skipping", file=sys.stderr)
+        else:
+            print("[news] no matches today, skipping update", flush=True)
+    except Exception as e:
+        print(f"[news skipped] {e}", file=sys.stderr)
 
 
 def _cmd_backtest(args):
